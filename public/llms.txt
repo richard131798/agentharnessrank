@@ -1,0 +1,20 @@
+# AgentHarnessRank
+
+> Independent AI Agent Harness Leaderboard, Architecture Index & Monthly Cost Simulator (2026).
+
+## Key Pages
+- [Interactive Leaderboard](https://agentharnessrank.com/#leaderboard): Rank 14 AI coding & agent harnesses by autonomy, speed, cost control, and estimated monthly spend.
+- [All 14 Agent Harnesses](https://agentharnessrank.com/harnesses/): Structured architecture matrix covering Claude Code, OpenAI Codex CLI, Cursor Agent, OpenHands, Aider, Windsurf Cascade, Cline, Roo Code, Goose, SWE-agent, Devin, Augment Code, Sourcegraph Amp, and Google Antigravity.
+- [Benchmarks & Guides](https://agentharnessrank.com/benchmarks/): 8 head-to-head engineering breakdowns, sandboxing guides, and token cost analyses.
+- [4-Pillar Methodology & About](https://agentharnessrank.com/about/): Context Management (30%), Tool/Sandbox Safety (25%), Model Portability (25%), and Cost Predictability (20%) — with strict Data Honesty Policy (no synthetic SWE-bench decimal scores).
+- [Privacy Policy](https://agentharnessrank.com/privacy/)
+- [Terms of Service](https://agentharnessrank.com/terms/)
+- [Affiliate Disclosure & Refund Policy](https://agentharnessrank.com/refund/)
+
+## Agentic & MCP Discovery
+- [AI Catalog (ARD 1.0)](https://agentharnessrank.com/.well-known/ai-catalog.json): Machine-readable catalog of read-only MCP resources
+- [MCP Server Card](https://agentharnessrank.com/mcp/server-card): Tool schemas and Streamable HTTP transport metadata
+- [Read-Only MCP Endpoint](https://agentharnessrank.com/mcp): JSON-RPC 2.0 Streamable HTTP endpoint (`lookup_agent_harness`, `compare_two_harnesses`, `estimate_harness_cost`)
+
+## Contact
+- Email: bench@agentharnessrank.com

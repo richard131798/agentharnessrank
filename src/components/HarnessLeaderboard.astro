@@ -1,0 +1,926 @@
+---
+import { HARNESSES, MODEL_TIER_SESSION_USD, computeFitScore, computeFourPillarScore, estimateMonthlyCost } from '../data/harnesses';
+
+const defaultWeights = { autonomy: 40, speed: 30, cost: 30 };
+const defaultSessions = 25;
+const defaultTier = 'balanced' as const;
+
+const initialRows = HARNESSES.map((h) => ({
+  ...h,
+  fitScore: computeFitScore(h, defaultWeights),
+  fourPillarScore: computeFourPillarScore(h.pillars),
+  estCost: estimateMonthlyCost(h, defaultSessions, defaultTier),
+})).sort((a, b) => b.fitScore - a.fitScore);
+
+const countAll = HARNESSES.length;
+const countCli = HARNESSES.filter((h) => h.category === 'terminal-cli').length;
+const countIde = HARNESSES.filter((h) => h.category === 'ide-native').length;
+const countOss = HARNESSES.filter((h) => h.openSource).length;
+const countCloud = HARNESSES.filter((h) => h.category === 'multi-agent-cloud').length;
+
+const clientPayload = HARNESSES.map((h) => ({
+  slug: h.slug,
+  name: h.name,
+  shortName: h.shortName,
+  maker: h.maker,
+  category: h.category,
+  categoryLabel: h.categoryLabel,
+  openSource: h.openSource,
+  license: h.license,
+  modelLock: h.modelLock,
+  modelPortabilityLabel: h.modelPortabilityLabel,
+  sandboxType: h.sandboxType,
+  pricingModel: h.pricingModel,
+  baseMonthlyUsd: h.baseMonthlyUsd,
+  apiMultiplier: h.apiMultiplier,
+  byokSupported: h.byokSupported,
+  pillars: h.pillars,
+  autonomyIndex: h.autonomyIndex,
+  speedIndex: h.speedIndex,
+  costControlIndex: h.costControlIndex,
+  strengths: h.strengths,
+  tradeoffs: h.tradeoffs,
+  bestFor: h.bestFor,
+  skipWhen: h.skipWhen,
+  recommendedPartnerSlug: h.recommendedPartnerSlug,
+  url: `/harnesses/${h.slug}/`,
+  partnerGoUrl: `/api/go?p=${encodeURIComponent(h.recommendedPartnerSlug)}&pos=inspector_drawer`,
+}));
+---
+
+<div class="linear-hero-glow">
+  <section
+    id="leaderboard"
+    data-track-sec="leaderboard"
+    class="mx-auto max-w-[1160px] px-4 pt-8 pb-12 sm:px-6 space-y-6"
+  >
+    <!-- Sparse Atmospheric Linear Hero -->
+    <div class="max-w-2xl space-y-2.5">
+      <div class="inline-flex items-center gap-2 font-mono text-[11px]" style="color:var(--muted)">
+        <span class="inline-block h-1.5 w-1.5 rounded-full" style="background:var(--accent)"></span>
+        <span>2026 Architecture Index</span>
+        <span style="color:var(--ink-tertiary)">/</span>
+        <span>14 Coding Harnesses</span>
+        <span style="color:var(--ink-tertiary)">/</span>
+        <span>Zero Synthetic Decimals</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-medium tracking-[-0.03em] leading-[1.08]" style="color:var(--ink)">
+        The architectural benchmark for AI agent harnesses.
+      </h1>
+      <p class="text-[15px] leading-relaxed" style="color:var(--muted)">
+        Filter 14 coding harnesses by context architecture, sandbox isolation, and live monthly token spend. Click any row to inspect tradeoffs.
+      </p>
+    </div>
+
+    <!-- Live Feedback Toast -->
+    <div id="ahr-toast" role="status" aria-live="polite" class="hidden rounded-md border px-3 py-1.5 text-[12px] font-mono" style="background:var(--surface-alt);border-color:var(--accent);color:var(--ink)"></div>
+
+    <!-- Signature Linear Desktop App-Window Frame -->
+    <div class="linear-app-window overflow-hidden">
+      <!-- App Window Top Chrome Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5" style="background:var(--app-rail-bg);border-bottom:1px solid var(--app-border)">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="hidden sm:flex items-center gap-1.5" aria-hidden="true">
+            <span class="h-2.5 w-2.5 rounded-full" style="background:var(--app-border-strong)"></span>
+            <span class="h-2.5 w-2.5 rounded-full" style="background:var(--app-border-strong)"></span>
+            <span class="h-2.5 w-2.5 rounded-full" style="background:var(--app-border-strong)"></span>
+          </div>
+          <div class="font-mono text-[11px] flex items-center gap-1.5 truncate" style="color:var(--muted)">
+            <span style="color:var(--ink-muted)">AHR</span>
+            <span style="color:var(--ink-tertiary)">›</span>
+            <span id="active-view-label" style="color:var(--ink)">All Harnesses</span>
+            <span id="active-count-badge" class="rounded px-1.5 py-0.5 text-[10px]" style="background:color-mix(in srgb, var(--ink) 6%, transparent);color:var(--muted)">14</span>
+          </div>
+        </div>
+
+        <!-- Inline Search + App Toolbar Actions -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input
+            type="search"
+            name="harness_search"
+            id="ahr-search-input"
+            placeholder="Filter harness…"
+            aria-label="Filter harnesses by name, maker, or sandbox"
+            class="h-7 w-36 sm:w-44 rounded-md px-2.5 text-[12px] outline-none"
+            style="background:var(--app-window-bg);border:1px solid var(--app-border);color:var(--ink)"
+          />
+          <button type="button" id="btn-toggle-compare" aria-expanded="false" class="ui-btn-secondary h-7 px-2.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer">
+            <span>Compare</span>
+            <span class="font-mono text-[10px]" style="color:var(--accent)">2</span>
+          </button>
+          <button type="button" id="btn-export-png" class="ui-btn-primary h-7 px-2.5 text-[11px] cursor-pointer">
+            Export PNG
+          </button>
+          <button type="button" id="btn-copy-url" class="ui-btn-secondary h-7 px-2 text-[11px] cursor-pointer">
+            Share
+          </button>
+          <button type="button" id="btn-copy-md" class="ui-btn-secondary h-7 px-2 text-[11px] cursor-pointer hidden sm:inline-flex items-center">
+            MD Table
+          </button>
+          <button type="button" id="btn-copy-embed" class="ui-btn-secondary h-7 px-2 text-[11px] font-mono cursor-pointer hidden md:inline-flex items-center">
+            &lt;&gt;
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Horizontal Filter Strip (< lg) -->
+      <div class="lg:hidden flex items-center gap-1.5 overflow-x-auto px-3 py-2" style="background:var(--app-rail-bg);border-bottom:1px solid var(--app-border)">
+        <button type="button" data-mode="all" aria-pressed="true" class="linear-sidebar-item is-active shrink-0 px-2.5 py-1 text-[12px] font-medium cursor-pointer">All ({countAll})</button>
+        <button type="button" data-mode="terminal-cli" aria-pressed="false" class="linear-sidebar-item shrink-0 px-2.5 py-1 text-[12px] font-medium cursor-pointer">Terminal CLI ({countCli})</button>
+        <button type="button" data-mode="ide-native" aria-pressed="false" class="linear-sidebar-item shrink-0 px-2.5 py-1 text-[12px] font-medium cursor-pointer">IDE Native ({countIde})</button>
+        <button type="button" data-mode="open-source" aria-pressed="false" class="linear-sidebar-item shrink-0 px-2.5 py-1 text-[12px] font-medium cursor-pointer">Open-Source ({countOss})</button>
+        <button type="button" data-mode="multi-agent-cloud" aria-pressed="false" class="linear-sidebar-item shrink-0 px-2.5 py-1 text-[12px] font-medium cursor-pointer">Cloud ({countCloud})</button>
+      </div>
+
+      <!-- App Window Main Split: Left Mini-Sidebar + Issue Stream + Optional Inspector -->
+      <div class="flex flex-col lg:flex-row min-h-[540px]">
+        <!-- Left Mini-Sidebar (w-52 on desktop) -->
+        <aside class="lg:w-52 shrink-0 p-3 space-y-5" style="background:var(--app-rail-bg);border-bottom:1px solid var(--app-border);border-right:1px solid var(--app-border)">
+          <!-- Desktop Filter Views -->
+          <div class="hidden lg:block space-y-1">
+            <div class="px-2 pb-1 font-mono text-[10px] uppercase tracking-wider" style="color:var(--ink-tertiary)">Views</div>
+            <button type="button" data-mode="all" aria-pressed="true" class="linear-sidebar-item is-active w-full flex items-center justify-between px-2 py-1.5 text-[12px] cursor-pointer">
+              <span>All Harnesses</span>
+              <span class="font-mono text-[10px]" style="color:var(--muted)">{countAll}</span>
+            </button>
+            <button type="button" data-mode="terminal-cli" aria-pressed="false" class="linear-sidebar-item w-full flex items-center justify-between px-2 py-1.5 text-[12px] cursor-pointer">
+              <span>Terminal CLI</span>
+              <span class="font-mono text-[10px]" style="color:var(--muted)">{countCli}</span>
+            </button>
+            <button type="button" data-mode="ide-native" aria-pressed="false" class="linear-sidebar-item w-full flex items-center justify-between px-2 py-1.5 text-[12px] cursor-pointer">
+              <span>IDE Native</span>
+              <span class="font-mono text-[10px]" style="color:var(--muted)">{countIde}</span>
+            </button>
+            <button type="button" data-mode="open-source" aria-pressed="false" class="linear-sidebar-item w-full flex items-center justify-between px-2 py-1.5 text-[12px] cursor-pointer">
+              <span>Open-Source</span>
+              <span class="font-mono text-[10px]" style="color:var(--muted)">{countOss}</span>
+            </button>
+            <button type="button" data-mode="multi-agent-cloud" aria-pressed="false" class="linear-sidebar-item w-full flex items-center justify-between px-2 py-1.5 text-[12px] cursor-pointer">
+              <span>Cloud / Multi-Agent</span>
+              <span class="font-mono text-[10px]" style="color:var(--muted)">{countCloud}</span>
+            </button>
+          </div>
+
+          <!-- Priority Weight Sliders -->
+          <div class="space-y-3 pt-1 lg:pt-3" style="border-top:1px solid var(--app-border)">
+            <div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--ink-tertiary)">Priority Weights</div>
+            <div class="grid grid-cols-3 lg:grid-cols-1 gap-3">
+              <label class="block space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--muted)">Autonomy</span>
+                  <span id="val-wa" class="font-mono text-[10px]" style="color:var(--accent)">40%</span>
+                </div>
+                <input type="range" name="weight_autonomy" id="slider-wa" min="0" max="100" step="5" value="40" class="linear-range w-full" />
+              </label>
+
+              <label class="block space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--muted)">Speed</span>
+                  <span id="val-ws" class="font-mono text-[10px]" style="color:var(--accent)">30%</span>
+                </div>
+                <input type="range" name="weight_speed" id="slider-ws" min="0" max="100" step="5" value="30" class="linear-range w-full" />
+              </label>
+
+              <label class="block space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--muted)">Cost Ctrl</span>
+                  <span id="val-wc" class="font-mono text-[10px]" style="color:var(--accent)">30%</span>
+                </div>
+                <input type="range" name="weight_cost" id="slider-wc" min="0" max="100" step="5" value="30" class="linear-range w-full" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Monthly Cost Simulator -->
+          <div class="space-y-3 pt-3" style="border-top:1px solid var(--app-border)">
+            <div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--ink-tertiary)">Cost Simulator</div>
+            <div class="grid grid-cols-2 lg:grid-cols-1 gap-3">
+              <label class="block space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span style="color:var(--muted)">Sessions/wk</span>
+                  <span id="val-spw" class="font-mono text-[10px]" style="color:var(--ink)">25</span>
+                </div>
+                <input type="range" name="sessions_per_week" id="slider-spw" min="5" max="100" step="5" value="25" class="linear-range w-full" />
+              </label>
+
+              <label class="block space-y-1">
+                <span class="block text-[11px]" style="color:var(--muted)">Model Tier</span>
+                <select
+                  name="model_tier"
+                  id="select-tier"
+                  class="w-full rounded-md px-2 py-1 text-[11px] outline-none"
+                  style="background:var(--app-window-bg);border:1px solid var(--app-border-strong);color:var(--ink)"
+                >
+                  <option value="budget">Budget (~$0.14)</option>
+                  <option value="balanced" selected>Balanced (~$0.65)</option>
+                  <option value="frontier">Frontier (~$2.10)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main Center Column: Compare Drawer (optional) + Linear Issue-Style Stream -->
+        <div class="flex-1 min-w-0 flex flex-col">
+          <!-- Head-to-Head Compare Bar (inline inside App Window when toggled) -->
+          <div id="compare-panel" class="hidden p-3.5 space-y-3" style="background:var(--app-inspector-bg);border-bottom:1px solid var(--app-border)">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 font-mono text-[11px]">
+                <span style="color:var(--accent)">Head-to-Head</span>
+                <select name="compare_a" id="select-compare-a" aria-label="First harness to compare" class="rounded px-2 py-1 text-[11px]" style="background:var(--app-window-bg);border:1px solid var(--app-border-strong);color:var(--ink)">
+                  {HARNESSES.map((h) => (
+                    <option value={h.slug} selected={h.slug === 'claude-code'}>{h.name}</option>
+                  ))}
+                </select>
+                <span style="color:var(--ink-tertiary)">vs</span>
+                <select name="compare_b" id="select-compare-b" aria-label="Second harness to compare" class="rounded px-2 py-1 text-[11px]" style="background:var(--app-window-bg);border:1px solid var(--app-border-strong);color:var(--ink)">
+                  {HARNESSES.map((h) => (
+                    <option value={h.slug} selected={h.slug === 'openai-codex-cli'}>{h.name}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="button" id="btn-close-compare" class="font-mono text-[11px] cursor-pointer hover:underline" style="color:var(--muted)">Close ×</button>
+            </div>
+            <div id="compare-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Issue Stream Column Header -->
+          <div class="hidden sm:grid grid-cols-12 items-center gap-2 px-4 py-2 font-mono text-[10px] uppercase tracking-wider" style="border-bottom:1px solid var(--app-border);color:var(--ink-tertiary)">
+            <div class="col-span-5">Harness</div>
+            <div class="col-span-2">Category</div>
+            <div class="col-span-2">4-Pillar</div>
+            <div class="col-span-2 text-right">Est. Monthly</div>
+            <div class="col-span-1 text-right">Fit</div>
+          </div>
+
+          <!-- Issue-Style Rows -->
+          <div id="leaderboard-list" role="list" class="flex-1">
+            {initialRows.map((h, idx) => (
+              <div
+                role="listitem"
+                data-row-slug={h.slug}
+                class="linear-issue-row grid grid-cols-12 items-center gap-2 px-4 py-2.5 cursor-pointer"
+              >
+                <div class="col-span-7 sm:col-span-5 flex items-center gap-2.5 min-w-0">
+                  <span
+                    class="h-2 w-2 rounded-full shrink-0"
+                    style={`background:${h.openSource ? 'var(--success)' : 'var(--accent)'}`}
+                    title={h.openSource ? 'Open-Source' : 'Proprietary'}
+                  ></span>
+                  <span class="font-mono text-[11px] shrink-0 hidden sm:inline" style="color:var(--ink-tertiary)">
+                    AHR-{String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span class="text-[13px] font-medium truncate" style="color:var(--ink)">{h.name}</span>
+                  {h.openSource && (
+                    <span class="font-mono text-[9px] px-1.5 py-0.5 rounded shrink-0 hidden md:inline" style="background:color-mix(in srgb, var(--success) 14%, transparent);color:var(--success)">OSS</span>
+                  )}
+                </div>
+
+                <div class="hidden sm:block sm:col-span-2 truncate">
+                  <span class="font-mono text-[11px]" style="color:var(--muted)">{h.categoryLabel}</span>
+                </div>
+
+                <div class="hidden sm:flex sm:col-span-2 items-center gap-1" title={`4-Pillar: ${h.fourPillarScore}/100`}>
+                  {[h.pillars.contextManagement, h.pillars.sandboxSafety, h.pillars.modelPortability, h.pillars.costPredictability].map((v) => (
+                    <span class="h-1.5 w-4 rounded-xs overflow-hidden inline-block" style="background:var(--surface-3)">
+                      <span class="block h-full" style={`width:${v * 20}%;background:var(--accent)`}></span>
+                    </span>
+                  ))}
+                </div>
+
+                <div class="col-span-3 sm:col-span-2 text-right font-mono text-[12px] tabular-nums" style="color:var(--ink-muted)">
+                  ~${h.estCost.totalUsd}/mo
+                </div>
+
+                <div class="col-span-2 sm:col-span-1 text-right">
+                  <span class="inline-block font-mono text-[12px] font-medium px-1.5 py-0.5 rounded tabular-nums" style="background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--ink)">
+                    {h.fitScore}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <!-- Subtle App Status Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] font-mono" style="background:var(--app-rail-bg);border-top:1px solid var(--app-border);color:var(--ink-tertiary)">
+            <span>Click any row to open Inspector · Green dot = OSS · Indigo dot = Proprietary</span>
+            <a href="/about/" class="hover:text-[var(--ink)] underline">4-Pillar Rubric →</a>
+          </div>
+        </div>
+
+        <!-- Right Side Inspector Drawer (appears when a row is clicked) -->
+        <aside
+          id="inspector-drawer"
+          class="hidden xl:w-80 shrink-0 p-4 space-y-4"
+          style="background:var(--app-inspector-bg);border-top:1px solid var(--app-border);border-left:1px solid var(--app-border)"
+          aria-label="Harness inspector"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--accent)">Inspector</span>
+            <button type="button" id="btn-close-inspector" class="font-mono text-[11px] cursor-pointer hover:underline" style="color:var(--muted)">Close ×</button>
+          </div>
+          <div id="inspector-body" class="space-y-3.5 text-[12px]"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="application/json" id="ahr-data" set:html={JSON.stringify(clientPayload)} />
+<script type="application/json" id="ahr-tiers" set:html={JSON.stringify(MODEL_TIER_SESSION_USD)} />
+
+<script is:inline>
+  (function () {
+    const dataEl = document.getElementById('ahr-data');
+    const tiersEl = document.getElementById('ahr-tiers');
+    if (!dataEl || !tiersEl) return;
+
+    const HARNESSES = JSON.parse(dataEl.textContent || '[]');
+    const TIERS = JSON.parse(tiersEl.textContent || '{}');
+    const BY_SLUG = Object.fromEntries(HARNESSES.map((h) => [h.slug, h]));
+    const STORAGE_KEY = 'ahr_leaderboard_v1';
+
+    const MODE_LABELS = {
+      all: 'All Harnesses',
+      'terminal-cli': 'Terminal CLI',
+      'ide-native': 'IDE Native',
+      'open-source': 'Open-Source',
+      'multi-agent-cloud': 'Cloud / Multi-Agent',
+    };
+
+    let previewTracked = false;
+    function markLivePreviewOnce() {
+      if (previewTracked) return;
+      previewTracked = true;
+      try {
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({ type: 'preview', path: location.pathname }),
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function safeCopyText(text) {
+      return new Promise((resolve) => {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => resolve(fallbackCopy(text)));
+            return;
+          }
+        } catch (e) {}
+        resolve(fallbackCopy(text));
+      });
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    const toastEl = document.getElementById('ahr-toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3200);
+    }
+
+    const state = {
+      mode: 'all',
+      query: '',
+      wa: 40,
+      ws: 30,
+      wc: 30,
+      spw: 25,
+      tier: 'balanced',
+      compareOpen: false,
+      compareA: 'claude-code',
+      compareB: 'openai-codex-cli',
+      selectedSlug: '',
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (MODE_LABELS[saved.mode]) state.mode = saved.mode;
+        if (Number.isFinite(saved.wa)) state.wa = Math.max(0, Math.min(100, saved.wa));
+        if (Number.isFinite(saved.ws)) state.ws = Math.max(0, Math.min(100, saved.ws));
+        if (Number.isFinite(saved.wc)) state.wc = Math.max(0, Math.min(100, saved.wc));
+        if (Number.isFinite(saved.spw)) state.spw = Math.max(5, Math.min(100, saved.spw));
+        if (['budget', 'balanced', 'frontier'].includes(saved.tier)) state.tier = saved.tier;
+        if (saved.compareA && BY_SLUG[saved.compareA]) state.compareA = saved.compareA;
+        if (saved.compareB && BY_SLUG[saved.compareB]) state.compareB = saved.compareB;
+      }
+    } catch (e) {}
+
+    try {
+      const qs = new URLSearchParams(location.search);
+      const qMode = qs.get('mode');
+      if (qMode && MODE_LABELS[qMode]) state.mode = qMode;
+      const qCmp = qs.get('compare');
+      if (qCmp) {
+        const parts = qCmp.split(',').map((s) => s.trim()).filter((s) => Boolean(BY_SLUG[s]));
+        if (parts.length >= 2) {
+          state.compareA = parts[0];
+          state.compareB = parts[1];
+          state.compareOpen = true;
+        } else if (parts.length === 1) {
+          state.compareA = parts[0];
+          state.compareOpen = true;
+        }
+      }
+      const qWa = Number(qs.get('wa')); if (qs.has('wa') && Number.isFinite(qWa)) state.wa = Math.max(0, Math.min(100, qWa));
+      const qWs = Number(qs.get('ws')); if (qs.has('ws') && Number.isFinite(qWs)) state.ws = Math.max(0, Math.min(100, qWs));
+      const qWc = Number(qs.get('wc')); if (qs.has('wc') && Number.isFinite(qWc)) state.wc = Math.max(0, Math.min(100, qWc));
+      const qSpw = Number(qs.get('spw')); if (qs.has('spw') && Number.isFinite(qSpw)) state.spw = Math.max(5, Math.min(100, qSpw));
+      const qTier = qs.get('tier'); if (qTier && ['budget', 'balanced', 'frontier'].includes(qTier)) state.tier = qTier;
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: state.mode,
+          wa: state.wa,
+          ws: state.ws,
+          wc: state.wc,
+          spw: state.spw,
+          tier: state.tier,
+          compareA: state.compareA,
+          compareB: state.compareB,
+        }));
+      } catch (e) {}
+    }
+
+    function fitScore(h) {
+      const sum = Math.max(1, state.wa + state.ws + state.wc);
+      return Math.round((h.autonomyIndex * state.wa + h.speedIndex * state.ws + h.costControlIndex * state.wc) / sum);
+    }
+
+    function fourPillarScore(p) {
+      const raw = p.contextManagement * 0.3 + p.sandboxSafety * 0.25 + p.modelPortability * 0.25 + p.costPredictability * 0.2;
+      return Math.round((raw / 5) * 100);
+    }
+
+    function estCost(h) {
+      const monthlySessions = Math.max(1, state.spw) * 4.33;
+      const rate = (TIERS[state.tier] && TIERS[state.tier].perSessionUsd) || 0.65;
+      const fixedUsd = h.baseMonthlyUsd;
+      const factor = h.byokSupported && fixedUsd === 0 ? 1.0 : fixedUsd >= 50 ? 0.35 : 0.55;
+      const variableUsd = Math.round(monthlySessions * rate * h.apiMultiplier * factor);
+      return { fixedUsd, variableUsd, totalUsd: fixedUsd + variableUsd };
+    }
+
+    function getFilteredRanked() {
+      const q = state.query.trim().toLowerCase();
+      return HARNESSES.filter((h) => {
+        if (state.mode === 'open-source' && !h.openSource) return false;
+        if (state.mode !== 'all' && state.mode !== 'open-source' && h.category !== state.mode) return false;
+        if (q) {
+          const hay = (h.name + ' ' + h.maker + ' ' + h.categoryLabel + ' ' + h.sandboxType + ' ' + h.license).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+        .map((h) => ({ ...h, fitScore: fitScore(h), fourPillarScore: fourPillarScore(h.pillars), estCost: estCost(h) }))
+        .sort((a, b) => b.fitScore - a.fitScore || a.estCost.totalUsd - b.estCost.totalUsd);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const sliderWa = document.getElementById('slider-wa');
+    const sliderWs = document.getElementById('slider-ws');
+    const sliderWc = document.getElementById('slider-wc');
+    const sliderSpw = document.getElementById('slider-spw');
+    const selectTier = document.getElementById('select-tier');
+    const searchInput = document.getElementById('ahr-search-input');
+    const valWa = document.getElementById('val-wa');
+    const valWs = document.getElementById('val-ws');
+    const valWc = document.getElementById('val-wc');
+    const valSpw = document.getElementById('val-spw');
+    const listEl = document.getElementById('leaderboard-list');
+    const activeViewLabel = document.getElementById('active-view-label');
+    const activeCountBadge = document.getElementById('active-count-badge');
+    const comparePanel = document.getElementById('compare-panel');
+    const compareGrid = document.getElementById('compare-grid');
+    const btnToggleCompare = document.getElementById('btn-toggle-compare');
+    const btnCloseCompare = document.getElementById('btn-close-compare');
+    const selectA = document.getElementById('select-compare-a');
+    const selectB = document.getElementById('select-compare-b');
+    const inspectorDrawer = document.getElementById('inspector-drawer');
+    const inspectorBody = document.getElementById('inspector-body');
+    const btnCloseInspector = document.getElementById('btn-close-inspector');
+
+    function syncInputs() {
+      if (sliderWa) sliderWa.value = String(state.wa);
+      if (sliderWs) sliderWs.value = String(state.ws);
+      if (sliderWc) sliderWc.value = String(state.wc);
+      if (sliderSpw) sliderSpw.value = String(state.spw);
+      if (selectTier) selectTier.value = state.tier;
+      if (selectA) selectA.value = state.compareA;
+      if (selectB) selectB.value = state.compareB;
+
+      const sum = Math.max(1, state.wa + state.ws + state.wc);
+      if (valWa) valWa.textContent = Math.round((state.wa / sum) * 100) + '%';
+      if (valWs) valWs.textContent = Math.round((state.ws / sum) * 100) + '%';
+      if (valWc) valWc.textContent = Math.round((state.wc / sum) * 100) + '%';
+      if (valSpw) valSpw.textContent = String(state.spw);
+      if (activeViewLabel) activeViewLabel.textContent = MODE_LABELS[state.mode] || 'All Harnesses';
+
+      document.querySelectorAll('[data-mode]').forEach((btn) => {
+        const active = btn.getAttribute('data-mode') === state.mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.classList.toggle('is-active', active);
+      });
+
+      if (comparePanel && btnToggleCompare) {
+        comparePanel.classList.toggle('hidden', !state.compareOpen);
+        btnToggleCompare.setAttribute('aria-expanded', state.compareOpen ? 'true' : 'false');
+      }
+    }
+
+    function renderCompare() {
+      if (!compareGrid || !state.compareOpen) return;
+      const a = BY_SLUG[state.compareA] || HARNESSES[0];
+      const b = BY_SLUG[state.compareB] || HARNESSES[1];
+      const items = [a, b].map((h) => ({ ...h, fit: fitScore(h), fp: fourPillarScore(h.pillars), cost: estCost(h) }));
+
+      compareGrid.innerHTML = items
+        .map((h) => (
+          '<div class="rounded-lg border p-3 space-y-2" style="background:var(--app-window-bg);border-color:var(--app-border)">' +
+          '<div class="flex items-start justify-between gap-2">' +
+          '<div>' +
+          '<a href="' + escapeHtml(h.url) + '" class="text-[13px] font-medium hover:underline" style="color:var(--ink)">' + escapeHtml(h.name) + '</a>' +
+          '<div class="font-mono text-[10px]" style="color:var(--muted)">' + escapeHtml(h.license) + ' · ' + escapeHtml(h.categoryLabel) + '</div>' +
+          '</div>' +
+          '<div class="text-right font-mono">' +
+          '<div class="text-[14px] font-semibold" style="color:var(--accent)">' + h.fit + ' Fit</div>' +
+          '<div class="text-[10px]" style="color:var(--muted)">~$' + h.cost.totalUsd + '/mo</div>' +
+          '</div>' +
+          '</div>' +
+          '<div class="text-[11px] space-y-1" style="color:var(--muted)">' +
+          '<div><strong style="color:var(--ink-muted)">Sandbox:</strong> ' + escapeHtml(h.sandboxType) + '</div>' +
+          '<div><strong style="color:var(--ink-muted)">Best For:</strong> ' + escapeHtml(h.bestFor) + '</div>' +
+          '<div><strong style="color:var(--ink-muted)">Skip When:</strong> ' + escapeHtml(h.skipWhen) + '</div>' +
+          '</div>' +
+          '</div>'
+        ))
+        .join('');
+    }
+
+    function renderInspector() {
+      if (!inspectorDrawer || !inspectorBody) return;
+      if (!state.selectedSlug || !BY_SLUG[state.selectedSlug]) {
+        inspectorDrawer.classList.add('hidden');
+        return;
+      }
+      const h = BY_SLUG[state.selectedSlug];
+      const fit = fitScore(h);
+      const fp = fourPillarScore(h.pillars);
+      const cost = estCost(h);
+      const isCmp = h.slug === state.compareA || h.slug === state.compareB;
+
+      inspectorDrawer.classList.remove('hidden');
+      inspectorBody.innerHTML =
+        '<div class="space-y-1">' +
+        '<div class="flex items-center justify-between gap-2">' +
+        '<h3 class="text-[15px] font-medium" style="color:var(--ink)">' + escapeHtml(h.name) + '</h3>' +
+        '<span class="font-mono text-[12px] font-semibold" style="color:var(--accent)">' + fit + ' Fit</span>' +
+        '</div>' +
+        '<div class="font-mono text-[11px]" style="color:var(--muted)">' + escapeHtml(h.maker) + ' · ' + escapeHtml(h.license) + '</div>' +
+        '</div>' +
+        '<div class="grid grid-cols-2 gap-2 font-mono text-[11px]">' +
+        '<div class="rounded-md p-2" style="background:var(--app-window-bg);border:1px solid var(--app-border)"><div style="color:var(--muted)">Est. Spend</div><div style="color:var(--ink)">~$' + cost.totalUsd + '/mo</div></div>' +
+        '<div class="rounded-md p-2" style="background:var(--app-window-bg);border:1px solid var(--app-border)"><div style="color:var(--muted)">4-Pillar</div><div style="color:var(--ink)">' + fp + '/100</div></div>' +
+        '</div>' +
+        '<div class="space-y-1.5 text-[11px]" style="color:var(--muted)">' +
+        '<div><span style="color:var(--ink-muted)">Sandbox:</span> ' + escapeHtml(h.sandboxType) + '</div>' +
+        '<div><span style="color:var(--ink-muted)">Model Lock:</span> ' + escapeHtml(h.modelPortabilityLabel) + '</div>' +
+        '</div>' +
+        '<div class="space-y-1 pt-2" style="border-top:1px solid var(--app-border)">' +
+        '<div class="font-mono text-[10px] uppercase" style="color:var(--success)">Key Strengths</div>' +
+        '<ul class="list-disc pl-4 space-y-1 text-[11px]" style="color:var(--ink-muted)">' +
+        h.strengths.slice(0, 2).map((s) => '<li>' + escapeHtml(s) + '</li>').join('') +
+        '</ul>' +
+        '</div>' +
+        '<div class="space-y-1 pt-2" style="border-top:1px solid var(--app-border)">' +
+        '<div class="font-mono text-[10px] uppercase" style="color:var(--warn)">Tradeoffs &amp; Skip When</div>' +
+        '<p class="text-[11px] leading-relaxed" style="color:var(--muted)">' + escapeHtml(h.skipWhen) + '</p>' +
+        '</div>' +
+        '<div class="pt-3 flex flex-col gap-2" style="border-top:1px solid var(--app-border)">' +
+        '<a href="' + escapeHtml(h.url) + '" class="ui-btn-primary text-center py-1.5 text-[12px]">Full Architecture Review →</a>' +
+        '<div class="grid grid-cols-2 gap-1.5">' +
+        '<button type="button" data-inspector-compare="' + escapeHtml(h.slug) + '" class="ui-btn-secondary py-1.5 text-[11px] cursor-pointer">' + (isCmp ? 'In Compare ✓' : '+ Compare') + '</button>' +
+        '<a href="' + escapeHtml(h.partnerGoUrl) + '" target="_blank" rel="sponsored nofollow noopener" class="ui-btn-secondary text-center py-1.5 text-[11px]">Stack Partner ↗</a>' +
+        '</div>' +
+        '</div>';
+    }
+
+    function renderList() {
+      if (!listEl) return;
+      const rows = getFilteredRanked();
+      if (activeCountBadge) activeCountBadge.textContent = String(rows.length);
+
+      if (!rows.length) {
+        listEl.innerHTML = '<div class="px-4 py-10 text-center text-[13px]" style="color:var(--muted)">No harnesses match this filter. Clear search or switch views.</div>';
+        return;
+      }
+
+      listEl.innerHTML = rows
+        .map((h, idx) => {
+          const isSel = h.slug === state.selectedSlug;
+          const dotColor = h.openSource ? 'var(--success)' : 'var(--accent)';
+          const ossTag = h.openSource
+            ? '<span class="font-mono text-[9px] px-1.5 py-0.5 rounded shrink-0 hidden md:inline" style="background:color-mix(in srgb, var(--success) 14%, transparent);color:var(--success)">OSS</span>'
+            : '';
+          const bars = [h.pillars.contextManagement, h.pillars.sandboxSafety, h.pillars.modelPortability, h.pillars.costPredictability]
+            .map((v) => '<span class="h-1.5 w-4 rounded-xs overflow-hidden inline-block" style="background:var(--surface-3)"><span class="block h-full" style="width:' + (v * 20) + '%;background:var(--accent)"></span></span>')
+            .join('');
+
+          return (
+            '<div role="listitem" data-row-slug="' + escapeHtml(h.slug) + '" class="linear-issue-row ' + (isSel ? 'is-selected' : '') + ' grid grid-cols-12 items-center gap-2 px-4 py-2.5 cursor-pointer">' +
+            '<div class="col-span-7 sm:col-span-5 flex items-center gap-2.5 min-w-0">' +
+            '<span class="h-2 w-2 rounded-full shrink-0" style="background:' + dotColor + '"></span>' +
+            '<span class="font-mono text-[11px] shrink-0 hidden sm:inline" style="color:var(--ink-tertiary)">AHR-' + String(idx + 1).padStart(2, '0') + '</span>' +
+            '<span class="text-[13px] font-medium truncate" style="color:var(--ink)">' + escapeHtml(h.name) + '</span>' +
+            ossTag +
+            '</div>' +
+            '<div class="hidden sm:block sm:col-span-2 truncate"><span class="font-mono text-[11px]" style="color:var(--muted)">' + escapeHtml(h.categoryLabel) + '</span></div>' +
+            '<div class="hidden sm:flex sm:col-span-2 items-center gap-1" title="4-Pillar: ' + h.fourPillarScore + '/100">' + bars + '</div>' +
+            '<div class="col-span-3 sm:col-span-2 text-right font-mono text-[12px] tabular-nums" style="color:var(--ink-muted)">~$' + h.estCost.totalUsd + '/mo</div>' +
+            '<div class="col-span-2 sm:col-span-1 text-right"><span class="inline-block font-mono text-[12px] font-medium px-1.5 py-0.5 rounded tabular-nums" style="background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--ink)">' + h.fitScore + '</span></div>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      syncInputs();
+      renderList();
+      renderCompare();
+      renderInspector();
+      saveState();
+    }
+
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        markLivePreviewOnce();
+        state.mode = btn.getAttribute('data-mode') || 'all';
+        renderAll();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        markLivePreviewOnce();
+        state.query = searchInput.value;
+        renderAll();
+      });
+    }
+
+    [
+      [sliderWa, 'wa'],
+      [sliderWs, 'ws'],
+      [sliderWc, 'wc'],
+      [sliderSpw, 'spw'],
+    ].forEach(([el, key]) => {
+      if (!el) return;
+      el.addEventListener('input', () => {
+        markLivePreviewOnce();
+        state[key] = Number(el.value);
+        renderAll();
+      });
+    });
+
+    if (selectTier) {
+      selectTier.addEventListener('change', () => {
+        markLivePreviewOnce();
+        state.tier = selectTier.value;
+        renderAll();
+      });
+    }
+
+    if (btnToggleCompare) {
+      btnToggleCompare.addEventListener('click', () => {
+        markLivePreviewOnce();
+        state.compareOpen = !state.compareOpen;
+        renderAll();
+      });
+    }
+    if (btnCloseCompare) {
+      btnCloseCompare.addEventListener('click', () => {
+        state.compareOpen = false;
+        renderAll();
+      });
+    }
+
+    if (selectA) {
+      selectA.addEventListener('change', () => {
+        markLivePreviewOnce();
+        state.compareA = selectA.value;
+        state.compareOpen = true;
+        renderAll();
+      });
+    }
+    if (selectB) {
+      selectB.addEventListener('change', () => {
+        markLivePreviewOnce();
+        state.compareB = selectB.value;
+        state.compareOpen = true;
+        renderAll();
+      });
+    }
+
+    if (listEl) {
+      listEl.addEventListener('click', (ev) => {
+        const row = ev.target && ev.target.closest ? ev.target.closest('[data-row-slug]') : null;
+        if (!row) return;
+        markLivePreviewOnce();
+        const slug = row.getAttribute('data-row-slug') || '';
+        state.selectedSlug = state.selectedSlug === slug ? '' : slug;
+        renderAll();
+      });
+    }
+
+    if (btnCloseInspector) {
+      btnCloseInspector.addEventListener('click', () => {
+        state.selectedSlug = '';
+        renderAll();
+      });
+    }
+
+    if (inspectorBody) {
+      inspectorBody.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-inspector-compare]') : null;
+        if (!btn) return;
+        markLivePreviewOnce();
+        const slug = btn.getAttribute('data-inspector-compare');
+        if (!slug || !BY_SLUG[slug]) return;
+        if (slug !== state.compareA) {
+          state.compareB = state.compareA;
+          state.compareA = slug;
+        }
+        state.compareOpen = true;
+        renderAll();
+      });
+    }
+
+    const btnUrl = document.getElementById('btn-copy-url');
+    if (btnUrl) {
+      btnUrl.addEventListener('click', async () => {
+        markLivePreviewOnce();
+        const u = new URL('/', location.origin);
+        u.searchParams.set('mode', state.mode);
+        u.searchParams.set('compare', state.compareA + ',' + state.compareB);
+        u.searchParams.set('wa', String(state.wa));
+        u.searchParams.set('ws', String(state.ws));
+        u.searchParams.set('wc', String(state.wc));
+        u.searchParams.set('spw', String(state.spw));
+        u.searchParams.set('tier', state.tier);
+        const shareUrl = u.toString() + '#leaderboard';
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'AgentHarnessRank — AI Agent Harness Comparison', url: shareUrl });
+            return;
+          } catch {}
+        }
+        const ok = await safeCopyText(shareUrl);
+        showToast(ok ? 'Copied shareable ranking URL.' : shareUrl);
+      });
+    }
+
+    const btnMd = document.getElementById('btn-copy-md');
+    if (btnMd) {
+      btnMd.addEventListener('click', async () => {
+        markLivePreviewOnce();
+        const rows = getFilteredRanked().slice(0, 8);
+        const lines = [
+          '| Rank | Agent Harness | Category | Fit | 4-Pillar | Est. Monthly (' + state.spw + '/wk, ' + state.tier + ') |',
+          '|---:|---|---|---:|---:|---|',
+          ...rows.map((h, i) => '| ' + (i + 1) + ' | ' + h.name + ' | ' + h.categoryLabel + ' | ' + h.fitScore + ' | ' + h.fourPillarScore + '/100 | ~$' + h.estCost.totalUsd + '/mo |'),
+          '',
+          'Source: https://agentharnessrank.com/#leaderboard',
+        ];
+        const ok = await safeCopyText(lines.join('\n'));
+        showToast(ok ? 'Copied HN/Reddit Markdown table.' : 'Clipboard unavailable.');
+      });
+    }
+
+    const btnEmbed = document.getElementById('btn-copy-embed');
+    if (btnEmbed) {
+      btnEmbed.addEventListener('click', async () => {
+        markLivePreviewOnce();
+        const src = 'https://agentharnessrank.com/?embed=1&mode=' + encodeURIComponent(state.mode) + '&compare=' + encodeURIComponent(state.compareA + ',' + state.compareB);
+        const snippet = '<iframe src="' + src + '" width="100%" height="680" style="border:1px solid #23252a;border-radius:12px;" loading="lazy" title="AgentHarnessRank Leaderboard"></iframe>';
+        const ok = await safeCopyText(snippet);
+        showToast(ok ? 'Copied <iframe> embed snippet.' : 'Clipboard unavailable.');
+      });
+    }
+
+    const btnPng = document.getElementById('btn-export-png');
+    if (btnPng) {
+      btnPng.addEventListener('click', () => {
+        markLivePreviewOnce();
+        const rows = getFilteredRanked().slice(0, 6);
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 630;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.fillStyle = '#08090a';
+        ctx.fillRect(0, 0, 1200, 630);
+        ctx.strokeStyle = '#23252a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28, 28, 1144, 574);
+
+        ctx.fillStyle = '#5e6ad2';
+        ctx.fillRect(56, 54, 34, 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 15px "JetBrains Mono", monospace';
+        ctx.fillText('AH', 63, 76);
+
+        ctx.fillStyle = '#f7f8f8';
+        ctx.font = '600 28px Inter, -apple-system, sans-serif';
+        ctx.fillText('AI Agent Harness Leaderboard (2026)', 106, 78);
+
+        const sum = Math.max(1, state.wa + state.ws + state.wc);
+        const meta = 'View: ' + (MODE_LABELS[state.mode] || state.mode) + '  ·  Autonomy ' + Math.round((state.wa / sum) * 100) + '% / Speed ' + Math.round((state.ws / sum) * 100) + '% / Cost ' + Math.round((state.wc / sum) * 100) + '%  ·  ' + state.spw + ' sess/wk (' + state.tier + ')';
+        ctx.fillStyle = '#8a8f98';
+        ctx.font = '400 15px "JetBrains Mono", monospace';
+        ctx.fillText(meta, 56, 114);
+
+        ctx.fillStyle = '#23252a';
+        ctx.fillRect(56, 134, 1088, 1);
+
+        rows.forEach((h, i) => {
+          const y = 160 + i * 68;
+          ctx.fillStyle = i % 2 === 0 ? '#0d0e11' : '#0a0b0e';
+          ctx.fillRect(56, y, 1088, 56);
+          ctx.strokeStyle = '#23252a';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(56, y, 1088, 56);
+
+          ctx.fillStyle = '#62666d';
+          ctx.font = '600 15px "JetBrains Mono", monospace';
+          ctx.fillText('AHR-' + String(i + 1).padStart(2, '0'), 72, y + 34);
+
+          ctx.fillStyle = '#f7f8f8';
+          ctx.font = '600 20px Inter, -apple-system, sans-serif';
+          ctx.fillText(h.name, 154, y + 34);
+
+          ctx.fillStyle = '#8a8f98';
+          ctx.font = '400 14px "JetBrains Mono", monospace';
+          ctx.fillText(h.categoryLabel + (h.openSource ? ' · OSS' : ''), 395, y + 34);
+
+          ctx.fillStyle = '#1c1d21';
+          ctx.fillRect(650, y + 22, 170, 10);
+          ctx.fillStyle = '#5e6ad2';
+          ctx.fillRect(650, y + 22, Math.round(1.7 * h.fitScore), 10);
+
+          ctx.fillStyle = '#f7f8f8';
+          ctx.font = '600 18px "JetBrains Mono", monospace';
+          ctx.fillText(String(h.fitScore) + ' Fit', 840, y + 34);
+
+          ctx.fillStyle = '#d0d6e0';
+          ctx.font = '500 16px "JetBrains Mono", monospace';
+          ctx.fillText('~$' + h.estCost.totalUsd + '/mo', 990, y + 34);
+        });
+
+        ctx.fillStyle = '#62666d';
+        ctx.font = '400 14px "JetBrains Mono", monospace';
+        ctx.fillText('Verified Architectural Tiering (Context · Sandbox · Portability · Cost)  —  agentharnessrank.com', 56, 582);
+
+        try {
+          const link = document.createElement('a');
+          link.download = 'agentharnessrank-' + state.mode + '.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('Exported 1200×630 HD PNG Leaderboard Card.');
+        } catch (e) {
+          showToast('PNG export failed in this browser.');
+        }
+      });
+    }
+
+    renderAll();
+  })();
+</script>

@@ -1,0 +1,124 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `Methodology & About ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Methodology & About', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Methodology & About | AgentHarnessRank"
+  description="How AgentHarnessRank scores 14 AI coding harnesses across 4 architectural pillars with strict data honesty and zero synthetic decimals."
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <article class="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
+    <header class="space-y-3">
+      <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--accent)">Evaluation Rubric · v2026.1</div>
+      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight" style="color:var(--ink)">
+        4-Pillar Agent Harness Evaluation Framework
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed" style="color:var(--ink-muted)">
+        {SITE.name} is an independent architecture index built for software engineers selecting AI coding harnesses. We inspect context assembly, sandboxing boundaries, licensing, model portability, and real monthly token spend rather than republishing opaque vendor leaderboard decimals.
+      </p>
+    </header>
+
+    <!-- 4 Pillars Grid -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="ui-card p-5 space-y-2">
+        <div class="flex items-center justify-between font-mono text-xs">
+          <span style="color:var(--accent)">Pillar 1</span>
+          <span style="color:var(--ink)">30% Weight</span>
+        </div>
+        <h2 class="text-base font-semibold" style="color:var(--ink)">Context Management</h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">
+          How reliably the harness gathers repository structure without blowing up token budgets: tree-sitter AST maps, deterministic ripgrep/glob search, incremental semantic indexing, automatic compaction, and subagent isolation.
+        </p>
+      </div>
+
+      <div class="ui-card p-5 space-y-2">
+        <div class="flex items-center justify-between font-mono text-xs">
+          <span style="color:var(--accent)">Pillar 2</span>
+          <span style="color:var(--ink)">25% Weight</span>
+        </div>
+        <h2 class="text-base font-semibold" style="color:var(--ink)">Tool &amp; Sandbox Safety</h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">
+          What happens when an agent issues a destructive shell command or reads a prompt-injected README. We tier harnesses from interactive host allowlists up to OS-native Seatbelt/Landlock profiles, Docker containers, and Firecracker microVMs.
+        </p>
+      </div>
+
+      <div class="ui-card p-5 space-y-2">
+        <div class="flex items-center justify-between font-mono text-xs">
+          <span style="color:var(--accent)">Pillar 3</span>
+          <span style="color:var(--ink)">25% Weight</span>
+        </div>
+        <h2 class="text-base font-semibold" style="color:var(--ink)">Model Portability</h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">
+          Whether you own the model routing layer. Open-source BYOK harnesses supporting OpenRouter, AWS Bedrock, Google Vertex, and local Ollama earn top marks; single-vendor locked harnesses are penalized transparently.
+        </p>
+      </div>
+
+      <div class="ui-card p-5 space-y-2">
+        <div class="flex items-center justify-between font-mono text-xs">
+          <span style="color:var(--accent)">Pillar 4</span>
+          <span style="color:var(--ink)">20% Weight</span>
+        </div>
+        <h2 class="text-base font-semibold" style="color:var(--ink)">Cost Predictability</h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">
+          Transparency and control over monthly engineering spend: prompt-caching hygiene, token burn multipliers during retry loops, flat seat allowances, and support for hard per-key API spend caps.
+        </p>
+      </div>
+    </section>
+
+    <!-- Data Honesty Policy -->
+    <section class="ui-card p-5 sm:p-6 space-y-3" style="border-color:var(--accent)">
+      <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--accent)">Data Honesty Policy</div>
+      <h2 class="text-lg font-semibold" style="color:var(--ink)">Zero Fabricated Synthetic Benchmark Decimals</h2>
+      <p class="text-sm leading-relaxed" style="color:var(--ink-muted)">
+        We do not invent fake decimal SWE-bench scores (such as "71.4% vs 69.8%") to create false precision. Benchmark pass rates fluctuate significantly with underlying model checkpoints, retry limits, and prompt scaffolds. Every rating on {SITE.name} reflects documented architectural properties (1–5 integer tiering) combined with your own interactive priority weights in the browser simulator.
+      </p>
+    </section>
+
+    <!-- Changelog -->
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold" style="color:var(--ink)">Index Changelog</h2>
+      <div class="ui-card divide-y text-xs sm:text-sm" style="border-color:var(--border)">
+        <div class="p-4 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6">
+          <span class="font-mono text-xs shrink-0" style="color:var(--accent)">2026-04-12</span>
+          <p style="color:var(--ink-muted)">Published initial 14-harness architecture index, interactive Fit Score &amp; Monthly Cost Simulator, 8 head-to-head guides, and read-only MCP endpoint (/mcp).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact & Editorial Independence -->
+    <section class="ui-card p-5 space-y-2 text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">
+      <h2 class="text-base font-semibold" style="color:var(--ink)">Corrections &amp; Contact</h2>
+      <p>
+        Harnesses ship weekly. If a license, sandbox implementation, or pricing tier changed, email verifiable documentation links to <a href={`mailto:${SITE.email}`} class="font-mono underline" style="color:var(--accent)">{SITE.email}</a>.
+      </p>
+      <p>
+        {SITE.name} is reader-supported via clearly disclosed infrastructure partner links routed through <code class="font-mono">/api/go</code>. Partner relationships never alter 4-pillar architectural ratings or "When to Skip" warnings.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

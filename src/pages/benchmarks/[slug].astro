@@ -1,0 +1,230 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  BENCHMARK_GUIDES,
+  HARNESS_BY_SLUG,
+  type BenchmarkGuide,
+} from '../../data/harnesses';
+import { SITE } from '../../config/site';
+
+export function getStaticPaths() {
+  return BENCHMARK_GUIDES.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+interface Props {
+  guide: BenchmarkGuide;
+}
+
+const { guide } = Astro.props;
+const featured = guide.featuredHarnesses.map((s) => HARNESS_BY_SLUG[s]).filter(Boolean);
+const partner = SITE.defaultAffiliates.find((a) => a.slug === guide.recommendedPartnerSlug) || SITE.defaultAffiliates[0];
+const relatedGuides = BENCHMARK_GUIDES.filter((g) => g.slug !== guide.slug).slice(0, 3);
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guide.title,
+  description: guide.description,
+  author: { '@type': 'Organization', name: SITE.name },
+  publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  mainEntityOfPage: `${SITE.url}/benchmarks/${guide.slug}/`,
+  dateModified: guide.updatedAt,
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Benchmarks', item: `${SITE.url}/benchmarks/` },
+    { '@type': 'ListItem', position: 3, name: guide.title, item: `${SITE.url}/benchmarks/${guide.slug}/` },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={guide.seoTitle}
+  description={guide.description}
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+>
+  <article class="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="font-mono text-[11px] flex items-center gap-2" style="color:var(--muted)">
+      <a href="/" class="hover:underline">Home</a>
+      <span>/</span>
+      <a href="/benchmarks/" class="hover:underline">Benchmarks</a>
+      <span>/</span>
+      <span class="truncate" style="color:var(--ink)">{guide.title}</span>
+    </nav>
+
+    <!-- Header & Front-Loaded Verdict -->
+    <header class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]" style="color:var(--muted)">
+        <span class="rounded-full px-2.5 py-0.5" style="background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent)">
+          {guide.category}
+        </span>
+        <span>{guide.readTime}</span>
+        <span>·</span>
+        <span>Updated {guide.updatedAt}</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight" style="color:var(--ink)">
+        {guide.title}
+      </h1>
+
+      <div class="ui-card p-4 sm:p-5 space-y-2" style="border-color:var(--accent);background:var(--surface-alt)">
+        <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--accent)">Direct Engineering Verdict</div>
+        <p class="text-sm leading-relaxed" style="color:var(--ink)">{guide.verdict}</p>
+        <div class="pt-1 flex flex-wrap gap-2.5">
+          <a href={guide.compareModeUrl} class="ui-btn-primary px-3.5 py-1.5 text-xs">
+            Launch Live Simulator with This Preset →
+          </a>
+          <a href="/harnesses/" class="ui-btn-secondary px-3.5 py-1.5 text-xs">
+            Browse All 14 Harnesses
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Structured Comparison Table -->
+    <section class="ui-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b font-mono text-[11px] uppercase tracking-wider" style="background:var(--surface-alt);border-color:var(--border);color:var(--muted)">
+              <th class="py-3 px-4">{guide.tableHeaders[0]}</th>
+              <th class="py-3 px-4">{guide.tableHeaders[1]}</th>
+              <th class="py-3 px-4">{guide.tableHeaders[2]}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {guide.tableRows.map((row) => (
+              <tr>
+                <td class="py-3 px-4 font-medium" style="color:var(--ink)">{row.criterion}</td>
+                <td class="py-3 px-4" style="color:var(--ink-muted)">{row.colA}</td>
+                <td class="py-3 px-4" style="color:var(--ink-muted)">
+                  {row.colB}
+                  {row.winner && (
+                    <span class="ml-2 inline-block rounded px-1.5 py-0.5 font-mono text-[10px]" style="background:var(--surface-3);color:var(--accent)">
+                      Edge: {row.winner}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Article Sections -->
+    <div class="space-y-7">
+      {guide.sections.map((sec) => (
+        <section class="space-y-3">
+          <h2 class="text-xl font-semibold tracking-tight" style="color:var(--ink)">{sec.heading}</h2>
+          {sec.paragraphs.map((p) => (
+            <p class="text-sm sm:text-[15px] leading-relaxed" style="color:var(--ink-muted)">{p}</p>
+          ))}
+          {sec.bullets && sec.bullets.length > 0 && (
+            <ul class="space-y-2 pl-5 list-disc text-sm leading-relaxed" style="color:var(--ink-muted)">
+              {sec.bullets.map((b) => <li>{b}</li>)}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+
+    <!-- Who Should Skip -->
+    <section class="ui-card p-5 space-y-2.5" style="border-color:var(--border-strong)">
+      <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--warn)">Who Should Skip / When to Walk Away</div>
+      <ul class="space-y-2 pl-4 list-disc text-xs sm:text-sm leading-relaxed" style="color:var(--ink-muted)">
+        {guide.skipWhen.map((item) => <li>{item}</li>)}
+      </ul>
+    </section>
+
+    <!-- Featured Harnesses Linked -->
+    {featured.length > 0 && (
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold" style="color:var(--ink)">Harnesses Covered in This Guide</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {featured.slice(0, 6).map((h) => (
+            <a href={`/harnesses/${h.slug}/`} class="ui-card ui-card-interactive p-3.5 space-y-1.5 block">
+              <div class="text-sm font-semibold" style="color:var(--ink)">{h.name}</div>
+              <div class="font-mono text-[10px]" style="color:var(--muted)">{h.categoryLabel} · {h.license}</div>
+              <p class="text-xs line-clamp-2" style="color:var(--muted)">{h.bestFor}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Contextual Partner Card -->
+    <section class="ui-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background:var(--surface-alt)">
+      <div class="space-y-1">
+        <div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--accent)">Production Infrastructure · {partner.badge}</div>
+        <h2 class="text-base font-semibold" style="color:var(--ink)">{partner.name}</h2>
+        <p class="text-xs leading-relaxed max-w-xl" style="color:var(--muted)">{partner.desc}</p>
+        <p class="text-[11px]" style="color:var(--ink-tertiary)">Disclosure: Partner link via /api/go — supports independent maintenance at zero extra cost.</p>
+      </div>
+      <a
+        href={`/api/go?p=${encodeURIComponent(partner.slug)}&pos=guide_${encodeURIComponent(guide.slug)}`}
+        target="_blank"
+        rel="sponsored nofollow noopener"
+        class="ui-btn-primary px-4 py-2.5 text-xs whitespace-nowrap text-center shrink-0"
+      >
+        {partner.ctaLabel}
+      </a>
+    </section>
+
+    <!-- FAQ -->
+    {guide.faqs.length > 0 && (
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold" style="color:var(--ink)">Frequently Asked Questions</h2>
+        <div class="space-y-3">
+          {guide.faqs.map((f) => (
+            <div class="ui-card p-4 space-y-1">
+              <h3 class="text-sm font-semibold" style="color:var(--ink)">{f.q}</h3>
+              <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Related Guides -->
+    <section class="space-y-3 pt-2 border-t" style="border-color:var(--border)">
+      <h2 class="text-base font-semibold" style="color:var(--ink)">More Benchmark Guides</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {relatedGuides.map((rg) => (
+          <a href={`/benchmarks/${rg.slug}/`} class="ui-card ui-card-interactive p-3.5 space-y-1 block">
+            <div class="font-mono text-[10px]" style="color:var(--accent)">{rg.category}</div>
+            <div class="text-xs font-semibold" style="color:var(--ink)">{rg.title}</div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Programmatic MCP Lookup -->
+    <section class="ui-card p-4 space-y-2">
+      <div class="flex items-center justify-between text-[11px] font-mono" style="color:var(--muted)">
+        <span>Automated Cost Estimate via Read-Only MCP</span>
+        <a href="/#leaderboard" class="underline" style="color:var(--accent)">Open Live Simulator →</a>
+      </div>
+      <pre class="overflow-x-auto rounded-lg border p-3 font-mono text-xs" style="background:var(--canvas);border-color:var(--border);color:var(--ink-muted)"><code>{`curl -s https://agentharnessrank.com/mcp -H "Content-Type: application/json" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"estimate_harness_cost","arguments":{"harness":"${guide.featuredHarnesses[0] || 'claude-code'}","sessionsPerWeek":30,"modelTier":"balanced"}}}'`}</code></pre>
+    </section>
+  </article>
+</BaseLayout>

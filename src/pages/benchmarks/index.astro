@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { BENCHMARK_GUIDES } from '../../data/harnesses';
+import { SITE } from '../../config/site';
+
+const collectionLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'AI Agent Harness Benchmarks & Guides',
+  url: `${SITE.url}/benchmarks/`,
+  description: 'Head-to-head engineering breakdowns, sandboxing guides, and monthly token cost analyses across 14 AI coding harnesses.',
+};
+
+const itemListLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  itemListElement: BENCHMARK_GUIDES.map((g, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: g.title,
+    url: `${SITE.url}/benchmarks/${g.slug}/`,
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Benchmarks', item: `${SITE.url}/benchmarks/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="AI Agent Harness Benchmarks & Guides | AgentHarnessRank"
+  description="Read 8 head-to-head AI coding harness comparisons, sandboxing architecture guides, and seat vs BYOK cost breakdowns."
+  jsonLd={[collectionLd, itemListLd, breadcrumbLd]}
+>
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
+    <div class="space-y-2 max-w-3xl">
+      <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--accent)">Engineering Field Notes · 2026</div>
+      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight" style="color:var(--ink)">
+        AI Agent Harness Benchmarks &amp; Guides
+      </h1>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">
+        Opinionated side-by-side comparisons and architecture guides written from real sandbox, context, and billing constraints—not recycled vendor press releases.
+      </p>
+      <div class="pt-2 flex flex-wrap gap-2.5">
+        <a href="/#leaderboard" class="ui-btn-primary inline-flex items-center px-4 py-2 text-xs">
+          Launch Interactive Cost &amp; Fit Simulator →
+        </a>
+        <a href="/harnesses/" class="ui-btn-secondary inline-flex items-center px-4 py-2 text-xs">
+          Inspect All 14 Harnesses
+        </a>
+      </div>
+    </div>
+
+    <!-- Guide Index Table -->
+    <div class="ui-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b font-mono text-[10px] uppercase tracking-wider" style="background:var(--surface-alt);border-color:var(--border);color:var(--muted)">
+              <th class="py-2.5 px-4">Benchmark Guide</th>
+              <th class="py-2.5 px-3">Type</th>
+              <th class="py-2.5 px-3">Length</th>
+              <th class="py-2.5 px-4">Updated</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {BENCHMARK_GUIDES.map((g) => (
+              <tr>
+                <td class="py-2.5 px-4 font-semibold"><a href={`/benchmarks/${g.slug}/`} class="hover:underline" style="color:var(--ink)">{g.title}</a></td>
+                <td class="py-2.5 px-3 font-mono" style="color:var(--accent)">{g.category}</td>
+                <td class="py-2.5 px-3 font-mono" style="color:var(--muted)">{g.readTime}</td>
+                <td class="py-2.5 px-4 font-mono" style="color:var(--muted)">{g.updatedAt}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ui-card p-5 space-y-2">
+      <h2 class="text-base font-semibold" style="color:var(--ink)">What Every Guide Measures</h2>
+      <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm" style="color:var(--ink-muted)">
+        <li><strong>Context Management (30%):</strong> Repo maps, ripgrep/glob search, semantic Merkle indexing, and auto-compaction.</li>
+        <li><strong>Tool &amp; Sandbox Safety (25%):</strong> Allowlists vs Seatbelt/Landlock OS sandboxes vs Docker &amp; Firecracker microVMs.</li>
+        <li><strong>Model Portability (25%) &amp; Cost Predictability (20%):</strong> Flat $15–$200 seats vs BYOK API burn with prompt caching.</li>
+      </ul>
+      <pre class="mt-2 overflow-x-auto rounded-lg border p-3 font-mono text-[11px]" style="background:var(--canvas);border-color:var(--border);color:var(--muted)"><code>{`# Compare any two harnesses programmatically via read-only MCP
+curl -s https://agentharnessrank.com/mcp -H "Content-Type: application/json" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"compare_two_harnesses","arguments":{"harnessA":"claude-code","harnessB":"openai-codex-cli"}}}'`}</code></pre>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {BENCHMARK_GUIDES.map((g) => (
+        <article class="ui-card ui-card-interactive p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 font-mono text-[11px]" style="color:var(--muted)">
+              <span style="color:var(--accent)">{g.category}</span>
+              <span>{g.readTime} · Updated {g.updatedAt}</span>
+            </div>
+            <h2 class="text-lg font-semibold leading-snug" style="color:var(--ink)">
+              <a href={`/benchmarks/${g.slug}/`} class="hover:underline">{g.title}</a>
+            </h2>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">{g.description}</p>
+            <div class="rounded-lg border p-3 text-xs leading-relaxed" style="background:var(--surface-alt);border-color:var(--border);color:var(--ink-muted)">
+              <strong style="color:var(--ink)">Verdict:</strong> {g.verdict}
+            </div>
+          </div>
+
+          <div class="pt-3 border-t flex items-center justify-between gap-2 text-xs" style="border-color:var(--border)">
+            <a href={`/benchmarks/${g.slug}/`} class="font-medium underline" style="color:var(--accent)">
+              Read Full Guide →
+            </a>
+            <a href={g.compareModeUrl} class="font-mono text-[11px] hover:underline" style="color:var(--muted)">
+              Open in Simulator ↗
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

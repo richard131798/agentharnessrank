@@ -1,0 +1,153 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { HARNESSES, computeFourPillarScore, estimateMonthlyCost } from '../../data/harnesses';
+import { SITE } from '../../config/site';
+
+const collectionLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'All 14 AI Agent Harnesses Compared',
+  url: `${SITE.url}/harnesses/`,
+  description: 'Complete architecture directory of 14 AI coding and agent harnesses ranked by context management, sandbox isolation, model portability, and cost.',
+};
+
+const itemListLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  itemListElement: HARNESSES.map((h, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: h.name,
+    url: `${SITE.url}/harnesses/${h.slug}/`,
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Harnesses', item: `${SITE.url}/harnesses/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="All 14 AI Agent Harnesses Compared | AgentHarnessRank"
+  description="Browse all 14 AI coding and agent harnesses with verified architecture specs, sandbox tiers, license details, and skip conditions."
+  jsonLd={[collectionLd, itemListLd, breadcrumbLd]}
+>
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
+    <div class="space-y-2 max-w-3xl">
+      <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--accent)">Architecture Directory · 2026</div>
+      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight" style="color:var(--ink)">
+        All 14 AI Coding &amp; Agent Harnesses
+      </h1>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">
+        Every harness below is audited on our 4-pillar rubric—Context Management (30%), Sandbox Safety (25%), Model Portability (25%), and Cost Predictability (20%). No fabricated SWE-bench decimals.
+      </p>
+      <div class="pt-2 flex flex-wrap gap-2.5">
+        <a href="/#leaderboard" class="ui-btn-primary inline-flex items-center px-4 py-2 text-xs">
+          Open Interactive Weight &amp; Cost Simulator →
+        </a>
+        <a href="/benchmarks/" class="ui-btn-secondary inline-flex items-center px-4 py-2 text-xs">
+          Read 8 Head-to-Head Guides
+        </a>
+      </div>
+    </div>
+
+    <!-- Compact Master Comparison Table -->
+    <div class="ui-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b font-mono text-[10px] uppercase tracking-wider" style="background:var(--surface-alt);border-color:var(--border);color:var(--muted)">
+              <th class="py-2.5 px-4">Harness</th>
+              <th class="py-2.5 px-3">Category</th>
+              <th class="py-2.5 px-3">License</th>
+              <th class="py-2.5 px-3">4-Pillar</th>
+              <th class="py-2.5 px-4">Est. Monthly (25/wk)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {HARNESSES.map((h) => (
+              <tr>
+                <td class="py-2.5 px-4 font-semibold"><a href={`/harnesses/${h.slug}/`} class="hover:underline" style="color:var(--ink)">{h.name}</a></td>
+                <td class="py-2.5 px-3" style="color:var(--muted)">{h.categoryLabel}</td>
+                <td class="py-2.5 px-3 font-mono" style="color:var(--ink-muted)">{h.license}</td>
+                <td class="py-2.5 px-3 font-mono" style="color:var(--accent)">{computeFourPillarScore(h.pillars)}/100</td>
+                <td class="py-2.5 px-4 font-mono" style="color:var(--ink)">~${estimateMonthlyCost(h, 25, 'balanced').totalUsd}/mo</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Fast Selection Checklist -->
+    <div class="ui-card p-5 space-y-2.5">
+      <h2 class="text-base font-semibold" style="color:var(--ink)">How to Shortlist in 60 Seconds</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm" style="color:var(--ink-muted)">
+        <li><strong>Terminal / SSH / CI first:</strong> Compare Claude Code, OpenAI Codex CLI (Seatbelt/Landlock), and Aider (lowest API overhead).</li>
+        <li><strong>Visual IDE &amp; Tab speed:</strong> Compare Cursor Agent ($20/mo), Windsurf Cascade ($15/mo), or open-source Cline / Roo Code in stock VS Code.</li>
+        <li><strong>Autonomous sandboxed fleets:</strong> Pair OpenHands or SWE-agent with E2B Firecracker microVMs, Daytona, or Modal containers.</li>
+      </ul>
+      <pre class="mt-3 overflow-x-auto rounded-lg border p-3 font-mono text-[11px]" style="background:var(--canvas);border-color:var(--border);color:var(--muted)"><code>{`# Fetch any harness JSON spec via our read-only MCP endpoint
+curl -s https://agentharnessrank.com/mcp/server-card | jq '.tools[].name'`}</code></pre>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {HARNESSES.map((h) => {
+        const est = estimateMonthlyCost(h, 25, 'balanced');
+        const score = computeFourPillarScore(h.pillars);
+        return (
+          <article class="ui-card ui-card-interactive p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h2 class="text-lg font-semibold" style="color:var(--ink)">
+                    <a href={`/harnesses/${h.slug}/`} class="hover:underline">{h.name}</a>
+                  </h2>
+                  <div class="font-mono text-[11px]" style="color:var(--muted)">
+                    {h.maker} · {h.categoryLabel} · {h.license}
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="font-mono text-base font-semibold" style="color:var(--accent)">{score}/100</div>
+                  <div class="font-mono text-[10px]" style="color:var(--muted)">4-Pillar</div>
+                </div>
+              </div>
+
+              <p class="text-xs leading-relaxed" style="color:var(--ink-muted)">{h.summary}</p>
+
+              <div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                <div class="rounded-lg border p-2" style="background:var(--surface-alt);border-color:var(--border)">
+                  <span class="block" style="color:var(--muted)">Model Portability</span>
+                  <span style="color:var(--ink)">{h.modelPortabilityLabel}</span>
+                </div>
+                <div class="rounded-lg border p-2" style="background:var(--surface-alt);border-color:var(--border)">
+                  <span class="block" style="color:var(--muted)">Est. Spend (25/wk)</span>
+                  <span style="color:var(--ink)">~${est.totalUsd}/mo</span>
+                </div>
+              </div>
+
+              <div class="text-xs space-y-1">
+                <div><span class="font-semibold" style="color:var(--ink)">Best For:</span> <span style="color:var(--muted)">{h.bestFor}</span></div>
+                <div><span class="font-semibold" style="color:var(--ink)">Skip When:</span> <span style="color:var(--muted)">{h.skipWhen}</span></div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t flex items-center justify-between gap-2 text-xs" style="border-color:var(--border)">
+              <a href={`/harnesses/${h.slug}/`} class="font-medium underline" style="color:var(--accent)">
+                Read Full Architecture Specs →
+              </a>
+              <a href={`/?compare=${h.slug},${h.peerLinks[0]}#leaderboard`} class="font-mono text-[11px] hover:underline" style="color:var(--muted)">
+                Compare in Simulator ↗
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>

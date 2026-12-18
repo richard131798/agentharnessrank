@@ -1,0 +1,220 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HarnessLeaderboard from '../components/HarnessLeaderboard.astro';
+import MicroFeedbackBar from '../components/MicroFeedbackBar.astro';
+import { HARNESSES, BENCHMARK_GUIDES, computeFourPillarScore, estimateMonthlyCost } from '../data/harnesses';
+import { SITE } from '../config/site';
+import { buildHomeJsonLd } from '../lib/home-schema';
+
+const heroBenchmarks = BENCHMARK_GUIDES.slice(0, 2);
+const listBenchmarks = BENCHMARK_GUIDES.slice(2);
+
+const homeFaqs = [
+  {
+    q: 'Why does AgentHarnessRank avoid synthetic SWE-bench decimal scores?',
+    a: 'Public SWE-bench decimals vary widely based on scaffold prompts, retry budgets, test-split leakage, and underlying model checkpoints. We publish verified architectural tiering across four durable pillars—Context Management, Sandbox Safety, Model Portability, and Cost Predictability—plus a live monthly cost simulator.',
+  },
+  {
+    q: 'What is the difference between a Terminal CLI harness and an IDE Native harness?',
+    a: 'Terminal CLI harnesses (Claude Code, Codex CLI, Aider, Goose, Sourcegraph Amp) run directly inside your shell, tmux, or CI pipelines with zero editor lock-in. IDE Native harnesses (Cursor Agent, Windsurf Cascade, Cline, Roo Code, Augment Code, Google Antigravity) render inline diffs, Tab predictions, or browser previews inside an editor.',
+  },
+  {
+    q: 'Which AI coding harness is cheapest for daily full-time development?',
+    a: 'Under 25 sessions per week, flat $15–$20/mo plans (Windsurf Pro, Cursor Pro, or Claude Pro) are usually cheapest. Above 50 sessions per week, Aider or Roo Code paired with prompt caching and OpenRouter model routing delivers the lowest predictable API spend.',
+  },
+  {
+    q: 'Do I need a cloud sandbox like E2B or Daytona for coding agents?',
+    a: 'For trusted local repositories where you approve commands interactively, local OS sandboxing (such as Codex CLI Seatbelt/Landlock) is sufficient. For unattended overnight runs, untrusted PR triage, or parallel multi-agent fleets, isolated cloud microVMs or containers prevent host damage.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: homeFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const baseHomeLd = buildHomeJsonLd();
+const combinedJsonLd = Array.isArray(baseHomeLd) ? [...baseHomeLd, faqLd] : [baseHomeLd, faqLd];
+---
+
+<BaseLayout
+  title="AgentHarnessRank — AI Agent Harness Leaderboard (2026)"
+  description="Compare 14 AI coding & agent harnesses on context architecture, sandboxing, model portability, and real monthly token spend."
+  jsonLd={combinedJsonLd}
+  hideNextSteps={true}
+>
+  <HarnessLeaderboard />
+
+  <div class="embed-hide mx-auto max-w-[1160px] px-4 pb-16 sm:px-6 space-y-16">
+    <!-- Asymmetric 12-Column Linear Bento Grid for Benchmarks -->
+    <section data-track-sec="benchmarks_bento" class="space-y-4">
+      <div class="flex items-baseline justify-between gap-4 pb-3" style="border-bottom:1px solid var(--app-border)">
+        <div class="flex items-baseline gap-3">
+          <h2 class="text-lg font-medium tracking-[-0.02em]" style="color:var(--ink)">Benchmarks &amp; Field Notes</h2>
+          <span class="font-mono text-[11px]" style="color:var(--ink-tertiary)">8 guides</span>
+        </div>
+        <a href="/benchmarks/" class="text-[12px] hover:underline" style="color:var(--accent)">All benchmarks →</a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        {heroBenchmarks.map((g) => (
+          <a
+            href={`/benchmarks/${g.slug}/`}
+            class="md:col-span-6 rounded-xl p-5 flex flex-col justify-between gap-4 transition group"
+            style="background:var(--app-window-bg);border:1px solid var(--app-border)"
+          >
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between font-mono text-[11px]" style="color:var(--muted)">
+                <span style="color:var(--accent)">{g.category}</span>
+                <span>{g.readTime}</span>
+              </div>
+              <h3 class="text-lg font-medium tracking-[-0.02em] group-hover:underline" style="color:var(--ink)">
+                {g.title}
+              </h3>
+              <p class="text-[13px] leading-relaxed" style="color:var(--muted)">{g.verdict}</p>
+            </div>
+            <div class="flex items-center justify-between pt-3 font-mono text-[11px]" style="border-top:1px solid var(--app-border);color:var(--ink-muted)">
+              <span>Read architectural breakdown</span>
+              <span style="color:var(--accent)">→</span>
+            </div>
+          </a>
+        ))}
+
+        <!-- Remaining 6 Benchmarks as Compact Hairline List Rows -->
+        <div class="md:col-span-12 rounded-xl overflow-hidden" style="background:var(--app-window-bg);border:1px solid var(--app-border)">
+          {listBenchmarks.map((g) => (
+            <a
+              href={`/benchmarks/${g.slug}/`}
+              class="linear-issue-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 group"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="font-mono text-[10px] w-28 shrink-0" style="color:var(--accent)">{g.category}</span>
+                <span class="text-[13px] font-medium truncate group-hover:underline" style="color:var(--ink)">{g.title}</span>
+              </div>
+              <div class="flex items-center gap-4 shrink-0 font-mono text-[11px]" style="color:var(--muted)">
+                <span class="hidden md:inline truncate max-w-xs">{g.description}</span>
+                <span>{g.readTime}</span>
+                <span style="color:var(--ink-tertiary)">→</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Hairline Directory Index for All 14 Harnesses -->
+    <section data-track-sec="harnesses_directory" class="space-y-4">
+      <div class="flex items-baseline justify-between gap-4 pb-3" style="border-bottom:1px solid var(--app-border)">
+        <div class="flex items-baseline gap-3">
+          <h2 class="text-lg font-medium tracking-[-0.02em]" style="color:var(--ink)">Harness Architecture Index</h2>
+          <span class="font-mono text-[11px]" style="color:var(--ink-tertiary)">14 audited profiles</span>
+        </div>
+        <a href="/harnesses/" class="text-[12px] hover:underline" style="color:var(--accent)">Full directory →</a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 rounded-xl overflow-hidden" style="background:var(--app-window-bg);border:1px solid var(--app-border)">
+        {HARNESSES.map((h) => (
+          <a
+            href={`/harnesses/${h.slug}/`}
+            class="flex items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]"
+            style="border-bottom:1px solid var(--app-border);border-right:1px solid var(--app-border)"
+          >
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="h-1.5 w-1.5 rounded-full shrink-0" style={`background:${h.openSource ? 'var(--success)' : 'var(--accent)'}`}></span>
+                <span class="text-[13px] font-medium truncate" style="color:var(--ink)">{h.name}</span>
+                <span class="font-mono text-[10px] truncate hidden sm:inline" style="color:var(--ink-tertiary)">{h.license}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0 font-mono text-[11px]">
+              <span style="color:var(--muted)">~${estimateMonthlyCost(h, 25, 'balanced').totalUsd}/mo</span>
+              <span style="color:var(--accent)">{computeFourPillarScore(h.pillars)}/100</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Asymmetric 2-Column Split: When to Walk Away (Left) + Minimalist Hairline FAQ (Right) -->
+    <section data-track-sec="faq_and_skip" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-5 space-y-3">
+        <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--warn)">When to Walk Away</div>
+        <h2 class="text-lg font-medium tracking-[-0.02em]" style="color:var(--ink)">
+          Who Should Skip an Autonomous Harness
+        </h2>
+        <ul class="divide-y text-[13px] leading-relaxed" style="border-color:var(--app-border);color:var(--muted)">
+          <li class="py-3">
+            <strong class="block font-medium" style="color:var(--ink)">One-off scripts &amp; isolated SQL</strong>
+            A plain LLM chat tab responds faster than configuring repo maps, MCP servers, and sandboxes.
+          </li>
+          <li class="py-3">
+            <strong class="block font-medium" style="color:var(--ink)">Air-gapped laptops without 32B+ GPUs</strong>
+            Multi-turn agentic loops stall on weak small weights; stick to lightweight tab completion.
+          </li>
+          <li class="py-3">
+            <strong class="block font-medium" style="color:var(--ink)">Teams shopping for synthetic decimals</strong>
+            We publish 4-pillar architecture tiers and real token math—never fabricated SWE-bench percentages.
+          </li>
+        </ul>
+      </div>
+
+      <div class="lg:col-span-7 space-y-3">
+        <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--accent)">FAQ</div>
+        <h2 class="text-lg font-medium tracking-[-0.02em]" style="color:var(--ink)">Common Architecture Questions</h2>
+        <div class="divide-y" style="border-top:1px solid var(--app-border);border-bottom:1px solid var(--app-border);border-color:var(--app-border)">
+          {homeFaqs.map((f, idx) => (
+            <details class="group py-3.5" open={idx === 0}>
+              <summary class="flex items-center justify-between gap-4 cursor-pointer text-[13px] font-medium list-none" style="color:var(--ink)">
+                <span>{f.q}</span>
+                <span class="font-mono text-xs shrink-0 transition group-open:rotate-45" style="color:var(--muted)">+</span>
+              </summary>
+              <p class="pt-2 text-[13px] leading-relaxed" style="color:var(--muted)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Dev-Stack Partner Hairline Row (NOT bulky SaaS cards) -->
+    <section data-track-sec="dev_stack_partners" class="space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2" style="border-bottom:1px solid var(--app-border)">
+        <h2 class="text-[14px] font-medium" style="color:var(--ink)">Verified Infrastructure Stack Behind These Harnesses</h2>
+        <span class="font-mono text-[11px]" style="color:var(--ink-tertiary)">Reader-supported · /api/go partner links</span>
+      </div>
+
+      <div class="rounded-xl overflow-hidden" style="background:var(--app-window-bg);border:1px solid var(--app-border)">
+        {SITE.defaultAffiliates.map((a) => (
+          <div class="linear-issue-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+              <span class="text-[13px] font-medium shrink-0" style="color:var(--ink)">{a.name}</span>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded shrink-0" style="background:var(--surface-3);color:var(--ink-muted)">{a.badge}</span>
+              <span class="text-[12px] truncate" style="color:var(--muted)">{a.desc}</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="font-mono text-[11px] hidden md:inline" style="color:var(--ink-tertiary)">{a.priceHint}</span>
+              <a
+                href={`/api/go?p=${encodeURIComponent(a.slug)}&pos=home_partner_row`}
+                target="_blank"
+                rel="sponsored nofollow noopener"
+                class="font-mono text-[11px] hover:underline whitespace-nowrap"
+                style="color:var(--accent)"
+              >
+                {a.ctaLabel}
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="text-[11px]" style="color:var(--ink-tertiary)">
+        FTC Disclosure: {SITE.name} is free to use and reader-supported. Outbound infrastructure links above route through <code class="font-mono">/api/go</code> and may earn a referral commission at zero extra cost to you.
+      </p>
+    </section>
+
+    <MicroFeedbackBar />
+  </div>
+</BaseLayout>

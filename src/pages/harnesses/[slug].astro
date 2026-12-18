@@ -1,0 +1,289 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  HARNESSES,
+  HARNESS_BY_SLUG,
+  computeFourPillarScore,
+  estimateMonthlyCost,
+  type AgentHarness,
+} from '../../data/harnesses';
+import { SITE } from '../../config/site';
+
+export function getStaticPaths() {
+  return HARNESSES.map((harness) => ({
+    params: { slug: harness.slug },
+    props: { harness },
+  }));
+}
+
+interface Props {
+  harness: AgentHarness;
+}
+
+const { harness } = Astro.props;
+const fourPillarScore = computeFourPillarScore(harness.pillars);
+const estLight = estimateMonthlyCost(harness, 15, 'balanced');
+const estDaily = estimateMonthlyCost(harness, 30, 'balanced');
+const estHeavy = estimateMonthlyCost(harness, 60, 'frontier');
+const peers = harness.peerLinks.map((s) => HARNESS_BY_SLUG[s]).filter(Boolean);
+const partner = SITE.defaultAffiliates.find((a) => a.slug === harness.recommendedPartnerSlug) || SITE.defaultAffiliates[0];
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: harness.seoTitle,
+  description: harness.summary,
+  author: { '@type': 'Organization', name: SITE.name },
+  publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  mainEntityOfPage: `${SITE.url}/harnesses/${harness.slug}/`,
+  dateModified: '2026-04-12',
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Harnesses', item: `${SITE.url}/harnesses/` },
+    { '@type': 'ListItem', position: 3, name: harness.name, item: `${SITE.url}/harnesses/${harness.slug}/` },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: harness.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={harness.seoTitle}
+  description={`${harness.name} architecture review: ${harness.sandboxType}, ${harness.license}, ${harness.pricingModel}, strengths, and when to skip.`}
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+>
+  <article class="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="font-mono text-[11px] flex items-center gap-2" style="color:var(--muted)">
+      <a href="/" class="hover:underline">Home</a>
+      <span>/</span>
+      <a href="/harnesses/" class="hover:underline">Harnesses</a>
+      <span>/</span>
+      <span style="color:var(--ink)">{harness.name}</span>
+    </nav>
+
+    <!-- Header -->
+    <header class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+        <span class="rounded-full px-2.5 py-0.5" style="background:var(--surface-alt);border:1px solid var(--border);color:var(--ink-muted)">
+          {harness.categoryLabel}
+        </span>
+        <span class="rounded-full px-2.5 py-0.5" style="background:var(--surface-alt);border:1px solid var(--border);color:var(--ink-muted)">
+          {harness.license}
+        </span>
+        <span class="rounded-full px-2.5 py-0.5" style="background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent)">
+          4-Pillar Score: {fourPillarScore}/100
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight" style="color:var(--ink)">
+        {harness.name}: Architecture, Sandbox &amp; Cost Review
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed" style="color:var(--ink-muted)">
+        {harness.uniqueIntro}
+      </p>
+
+      <div class="flex flex-wrap items-center gap-2.5 pt-1">
+        <a
+          href={`/?mode=${encodeURIComponent(harness.category)}&compare=${encodeURIComponent(harness.slug)},${encodeURIComponent(harness.peerLinks[0] || 'claude-code')}#leaderboard`}
+          class="ui-btn-primary px-4 py-2 text-xs"
+        >
+          Compare {harness.shortName} in Simulator →
+        </a>
+        <a href="/#leaderboard" class="ui-btn-secondary px-4 py-2 text-xs">
+          Open Full Leaderboard
+        </a>
+        <a href="/harnesses/" class="ui-btn-secondary px-4 py-2 text-xs">
+          All 14 Harnesses
+        </a>
+      </div>
+    </header>
+
+    <!-- Architecture Spec & Cost Matrix Table -->
+    <section class="ui-card overflow-hidden">
+      <div class="px-4 py-3 border-b font-mono text-[11px] uppercase tracking-wider" style="background:var(--surface-alt);border-color:var(--border);color:var(--muted)">
+        Verified Architecture Specifications &amp; Monthly Cost Scenarios
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b font-mono text-[11px] uppercase tracking-wider" style="background:var(--surface-alt);border-color:var(--border);color:var(--muted)">
+              <th class="py-2.5 px-4">Specification</th>
+              <th class="py-2.5 px-4">Verified Value</th>
+              <th class="py-2.5 px-4 hidden sm:table-cell">Benchmark Context</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            <tr>
+              <td class="py-3 px-4 font-mono text-xs" style="color:var(--muted)">Maker &amp; License</td>
+              <td class="py-3 px-4" style="color:var(--ink)">{harness.maker} · {harness.license}</td>
+              <td class="py-3 px-4 hidden sm:table-cell text-xs" style="color:var(--muted)">{harness.openSource ? 'Auditable open-source codebase' : 'Closed commercial distribution'}</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-mono text-xs" style="color:var(--muted)">Model Lock / BYOK</td>
+              <td class="py-3 px-4" style="color:var(--ink)">{harness.modelLock}</td>
+              <td class="py-3 px-4 hidden sm:table-cell text-xs" style="color:var(--muted)">Portability: {harness.modelPortabilityLabel} ({harness.pillars.modelPortability}/5)</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-mono text-xs" style="color:var(--muted)">Sandbox Boundary</td>
+              <td class="py-3 px-4" style="color:var(--ink)">{harness.sandboxType}</td>
+              <td class="py-3 px-4 hidden sm:table-cell text-xs" style="color:var(--muted)">Safety tier: {harness.pillars.sandboxSafety}/5 (25% rubric weight)</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-mono text-xs" style="color:var(--muted)">Pricing Model</td>
+              <td class="py-3 px-4" style="color:var(--ink)">{harness.pricingModel}</td>
+              <td class="py-3 px-4 hidden sm:table-cell text-xs" style="color:var(--muted)">Token loop multiplier: {harness.apiMultiplier}x · Base: ${harness.baseMonthlyUsd}/mo</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-mono text-xs" style="color:var(--muted)">Light Usage (15 sess/wk)</td>
+              <td class="py-3 px-4 font-mono font-semibold" style="color:var(--ink)">~${estLight.totalUsd}/mo</td>
+              <td class="py-3 px-4 hidden sm:table-cell font-mono text-xs" style="color:var(--muted)">${estLight.fixedUsd} seat + ${estLight.variableUsd} balanced API</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-mono text-xs" style="color:var(--muted)">Daily Dev (30 sess/wk)</td>
+              <td class="py-3 px-4 font-mono font-semibold" style="color:var(--ink)">~${estDaily.totalUsd}/mo</td>
+              <td class="py-3 px-4 hidden sm:table-cell font-mono text-xs" style="color:var(--muted)">${estDaily.fixedUsd} seat + ${estDaily.variableUsd} balanced API</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-mono text-xs" style="color:var(--muted)">Heavy Frontier (60 sess/wk)</td>
+              <td class="py-3 px-4 font-mono font-semibold" style="color:var(--ink)">~${estHeavy.totalUsd}/mo</td>
+              <td class="py-3 px-4 hidden sm:table-cell font-mono text-xs" style="color:var(--muted)">${estHeavy.fixedUsd} seat + ${estHeavy.variableUsd} frontier API</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4-Pillar Breakdown -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {[
+        ['Context Mgmt (30%)', harness.pillars.contextManagement],
+        ['Sandbox Safety (25%)', harness.pillars.sandboxSafety],
+        ['Portability (25%)', harness.pillars.modelPortability],
+        ['Cost Control (20%)', harness.pillars.costPredictability],
+      ].map(([label, val]) => (
+        <div class="ui-card p-3.5 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase" style="color:var(--muted)">{label}</div>
+          <div class="font-mono text-xl font-semibold" style="color:var(--ink)">{val}<span class="text-xs" style="color:var(--muted)">/5</span></div>
+          <div class="h-1.5 rounded-full overflow-hidden" style="background:var(--surface-3)">
+            <div class="h-full rounded-full" style={`width:${Number(val) * 20}%;background:var(--accent)`}></div>
+          </div>
+        </div>
+      ))}
+    </section>
+
+    <!-- Architecture Deep Dive -->
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold" style="color:var(--ink)">How {harness.name} Works Under the Hood</h2>
+      <ul class="space-y-2.5 text-sm leading-relaxed" style="color:var(--ink-muted)">
+        {harness.architectureNotes.map((note) => (
+          <li class="ui-card p-3.5">{note}</li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Strengths vs Tradeoffs -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="ui-card p-5 space-y-3">
+        <h2 class="text-base font-semibold" style="color:var(--ink)">Verified Strengths</h2>
+        <ul class="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-4" style="color:var(--ink-muted)">
+          {harness.strengths.map((s) => <li>{s}</li>)}
+        </ul>
+      </div>
+      <div class="ui-card p-5 space-y-3">
+        <h2 class="text-base font-semibold" style="color:var(--ink)">Documented Tradeoffs</h2>
+        <ul class="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-4" style="color:var(--ink-muted)">
+          {harness.tradeoffs.map((t) => <li>{t}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <!-- Best For & When to Skip -->
+    <section class="ui-card p-5 space-y-3" style="border-color:var(--border-strong)">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--success)">Best Architectural Fit</div>
+          <p class="leading-relaxed" style="color:var(--ink-muted)">{harness.bestFor}</p>
+        </div>
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--warn)">When to Skip / Walk Away</div>
+          <p class="leading-relaxed" style="color:var(--ink-muted)">{harness.skipWhen}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contextual Infrastructure Partner Card -->
+    <section class="ui-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background:var(--surface-alt)">
+      <div class="space-y-1">
+        <div class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--accent)">Recommended Companion Stack · {partner.badge}</div>
+        <h2 class="text-base font-semibold" style="color:var(--ink)">{partner.name}</h2>
+        <p class="text-xs leading-relaxed max-w-xl" style="color:var(--muted)">{partner.desc}</p>
+        <p class="text-[11px]" style="color:var(--ink-tertiary)">Disclosure: Partner link routed via /api/go — reader-supported at zero extra cost.</p>
+      </div>
+      <a
+        href={`/api/go?p=${encodeURIComponent(partner.slug)}&pos=harness_${encodeURIComponent(harness.slug)}`}
+        target="_blank"
+        rel="sponsored nofollow noopener"
+        class="ui-btn-primary px-4 py-2.5 text-xs whitespace-nowrap text-center shrink-0"
+      >
+        {partner.ctaLabel}
+      </a>
+    </section>
+
+    <!-- Peer Comparisons -->
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold" style="color:var(--ink)">Compare {harness.shortName} Against Close Peers</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {peers.map((p) => (
+          <div class="ui-card p-4 space-y-2">
+            <a href={`/harnesses/${p.slug}/`} class="text-sm font-semibold hover:underline" style="color:var(--ink)">{p.name}</a>
+            <p class="text-xs line-clamp-2" style="color:var(--muted)">{p.summary}</p>
+            <a
+              href={`/?compare=${encodeURIComponent(harness.slug)},${encodeURIComponent(p.slug)}#leaderboard`}
+              class="inline-block font-mono text-[11px] underline"
+              style="color:var(--accent)"
+            >
+              {harness.shortName} vs {p.shortName} →
+            </a>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold" style="color:var(--ink)">{harness.name} FAQ</h2>
+      <div class="space-y-3">
+        {harness.faqs.map((f) => (
+          <div class="ui-card p-4 space-y-1">
+            <h3 class="text-sm font-semibold" style="color:var(--ink)">{f.q}</h3>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Read-Only MCP Query Snippet -->
+    <section class="ui-card p-4 sm:p-5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--muted)">Query {harness.shortName} Specs via Read-Only MCP</span>
+        <span class="font-mono text-[10px]" style="color:var(--accent)">POST /mcp</span>
+      </div>
+      <pre class="overflow-x-auto rounded-lg border p-3 font-mono text-xs leading-relaxed" style="background:var(--canvas);border-color:var(--border);color:var(--ink-muted)"><code>{`curl -s https://agentharnessrank.com/mcp -H "Content-Type: application/json" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"lookup_agent_harness","arguments":{"harness":"${harness.slug}"}}}'`}</code></pre>
+    </section>
+  </article>
+</BaseLayout>
